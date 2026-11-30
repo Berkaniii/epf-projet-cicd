@@ -10,7 +10,29 @@ groups:
           summary: "L'application {{ $labels.instance }} ne répond plus"
           runbook: "Vérifier `docker compose ps` et `docker compose logs app` ; redémarrer le service ; si récidive, rollback de la dernière version."
 
-      # À compléter pendant le TP :
-      # - HighErrorRate  : taux de 5xx > 5 % pendant 1 min (severity: warning)
-      # - HighLatency    : p95 > 1 s pendant 1 min (severity: warning)
-      # - HighMemory     : process_resident_memory_bytes > 200 Mo pendant 5 min (severity: info)
+      - alert: HighErrorRate
+        expr: sum(rate(http_requests_total{status=~"5.."}[1m])) / sum(rate(http_requests_total[1m])) > 0.05
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Taux d'erreur 5xx élevé (> 5%)"
+          runbook: "Vérifier les logs applicatifs avec docker compose logs app et identifier la route en erreur."
+
+      - alert: HighLatency
+        expr: histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket[1m]))) > 1
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Latence p95 élevée (> 1s)"
+          runbook: "Vérifier la charge CPU/RAM du conteneur et analyser les requêtes lentes."
+
+      - alert: HighMemory
+        expr: process_resident_memory_bytes{job="epf-app"} > 200000000
+        for: 5m
+        labels:
+          severity: info
+        annotations:
+          summary: "Consommation mémoire de l'app > 200 Mo"
+          runbook: "Surveiller l'évolution de la RAM et redémarrer le conteneur app en cas de fuite mémoire."
