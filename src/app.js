@@ -56,6 +56,7 @@ function createApp() {
       status: 'ok',
       version: process.env.APP_VERSION || 'dev',
       env: process.env.APP_ENV || 'local',
+      hostname: require('os').hostname(),
       uptime: Math.round(process.uptime()),
     });
   });
